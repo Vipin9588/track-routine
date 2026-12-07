@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WorkZone Monthly Task & Habit Tracker</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0f7ff',
+              100: '#e0effe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Chart.js for Visual Dashboard -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    
+    /* Custom Scrollbar styling for table and dashboard */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.05);
+    }
+    .dark ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.05);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.5);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(107, 114, 128, 0.8);
+    }
+
+    /* Sticky column shadows */
+    .sticky-col-left {
+      position: sticky;
+      left: 0;
+      z-index: 20;
+    }
+    
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .sticky-corner {
+      position: sticky;
+      left: 0;
+      top: 0;
+      z-index: 40;
+    }
+
+    /* Checkbox custom toggle styles */
+    .task-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 1.35rem;
+      height: 1.35rem;
+      border: 2px solid #cbd5e1;
+      border-radius: 0.375rem;
+      outline: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease-in-out;
+      background-color: transparent;
+    }
+    
+    .dark .task-checkbox {
+      border-color: #475569;
+    }
+
+    .task-checkbox:checked {
+      background-color: var(--task-color, #3b82f6);
+      border-color: var(--task-color, #3b82f6);
+      box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3);
+    }
+
+    .task-checkbox:checked::after {
+      content: '\f00c';
+      font-family: 'Font Awesome 6 Free';
+      font-weight: 900;
+      color: white;
+      font-size: 0.75rem;
+    }
+
+    .task-checkbox:hover:not(:disabled) {
+      transform: scale(1.1);
+      border-color: var(--task-color, #3b82f6);
+    }
+
+    /* Glassmorphism backgrounds */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+    }
+    .dark .glass-card {
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(12px);
+    }
+
+    /* Rest day hatch background pattern */
+    .bg-sunday-rest {
+      background-color: rgba(245, 158, 11, 0.06);
+      background-image: repeating-linear-gradient(45deg, rgba(245, 158, 11, 0.05) 0, rgba(245, 158, 11, 0.05) 10px, transparent 0, transparent 20px);
+    }
+    .dark .bg-sunday-rest {
+      background-color: rgba(245, 158, 11, 0.08);
+      background-image: repeating-linear-gradient(45deg, rgba(245, 158, 11, 0.08) 0, rgba(245, 158, 11, 0.08) 10px, transparent 0, transparent 20px);
+    }
+  </style>
+</head>
+
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- Main Container -->
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6">
+
+    <!-- Top Navigation / Header -->
+    <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+      <div class="flex items-center space-x-3">
+        <div class="p-3 bg-gradient-to-tr from-blue-600 to-indigo-600 rounded-xl text-white shadow-lg shadow-blue-500/30">
+          <i class="fa-solid font-bold fa-calendar-check text-2xl"></i>
+        </div>
+        <div>
+          <h1 class="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-slate-900 via-blue-800 to-indigo-700 dark:from-white dark:via-slate-200 dark:to-blue-400 bg-clip-text text-transparent">
+            WorkZone Monthly Tracker
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium flex items-center gap-2">
+            <span>Organize habits, track workdays & honor Sunday rest</span>
+            <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Header Controls: Month Selector & Theme Toggle -->
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Month / Year Selector -->
+        <div class="flex items-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-1 shadow-sm">
+          <button id="prevMonthBtn" title="Previous Month" class="px-2.5 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition">
+            <i class="fa-solid fa-chevron-left text-xs"></i>
+          </button>
+          
+          <div class="flex items-center px-2 space-x-2">
+            <i class="fa-regular fa-calendar text-blue-500 text-sm"></i>
+            <input type="month" id="monthPicker" class="bg-transparent text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer">
+          </div>
+
+          <button id="nextMonthBtn" title="Next Month" class="px-2.5 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition">
+            <i class="fa-solid fa-chevron-right text-xs"></i>
+          </button>
+        </div>
+
+        <!-- Today Quick Jump Button -->
+        <button id="todayBtn" class="px-3 py-2 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-semibold rounded-xl transition text-slate-700 dark:text-slate-200">
+          Today
+        </button>
+
+        <!-- Dark / Light Theme Toggle -->
+        <button id="themeToggleBtn" title="Toggle Theme" class="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-amber-500 dark:text-yellow-400 shadow-sm transition">
+          <i id="themeIcon" class="fa-solid fa-sun text-base"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs & Quick Actions -->
+    <div class="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 mb-6">
+      <div class="flex p-1 bg-slate-200/80 dark:bg-slate-900/80 rounded-xl max-w-md">
+        <button id="tabGridBtn" class="flex-1 py-2 px-4 rounded-lg font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2 bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm">
+          <i class="fa-solid fa-table-cells"></i>
+          <span>Tracker Grid</span>
+        </button>
+        <button id="tabDashboardBtn" class="flex-1 py-2 px-4 rounded-lg font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+          <i class="fa-solid fa-chart-pie"></i>
+          <span>Dashboard & Analytics</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="openAddTaskBtn" class="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-medium text-xs sm:text-sm rounded-xl shadow-md shadow-blue-500/20 transition flex items-center gap-2">
+          <i class="fa-solid fa-plus"></i>
+          <span>Add New Task</span>
+        </button>
+
+        <!-- Backup & Actions Dropdown / Buttons -->
+        <div class="relative inline-block text-left">
+          <button id="actionsMenuBtn" class="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shadow-sm transition">
+            <i class="fa-solid fa-ellipsis-vertical text-sm"></i>
+          </button>
+          <div id="actionsDropdown" class="hidden absolute right-0 mt-2 w-48 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl z-50 py-1 text-xs">
+            <button id="exportCsvBtn" class="w-full text-left px-4 py-2.5 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-file-csv text-emerald-500"></i> Export to CSV
+            </button>
+            <button id="exportJsonBtn" class="w-full text-left px-4 py-2.5 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-file-code text-blue-500"></i> Export JSON Backup
+            </button>
+            <label for="importJsonInput" class="w-full text-left px-4 py-2.5 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-upload text-purple-500"></i> Restore Backup
+            </label>
+            <input type="file" id="importJsonInput" accept=".json" class="hidden">
+            <hr class="border-slate-200 dark:border-slate-800 my-1">
+            <button id="resetMonthBtn" class="w-full text-left px-4 py-2.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2">
+              <i class="fa-solid fa-rotate-left"></i> Reset Current Month
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary KPI Cards Banner (Visible on Grid & Dashboard) -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-6">
+      <!-- KPI 1: Completion Rate -->
+      <div class="glass-card rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider">Working Completion</span>
+          <div class="p-2 bg-blue-500/10 rounded-lg text-blue-600 dark:text-blue-400">
+            <i class="fa-solid fa-chart-line text-xs"></i>
+          </div>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span id="kpiCompletionRate" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">0%</span>
+          <span class="text-xs font-medium text-slate-400">Target: 80%+</span>
+        </div>
+        <div class="w-full bg-slate-200 dark:bg-slate-800 h-1.5 rounded-full mt-3 overflow-hidden">
+          <div id="kpiCompletionBar" class="bg-blue-600 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- KPI 2: Completed Slots -->
+      <div class="glass-card rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider">Working Slots Done</span>
+          <div class="p-2 bg-emerald-500/10 rounded-lg text-emerald-600 dark:text-emerald-400">
+            <i class="fa-solid fa-square-check text-xs"></i>
+          </div>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span id="kpiSlotsDone" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">0 / 0</span>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-2 flex items-center gap-1">
+          <i class="fa-solid fa-sun text-amber-500 text-[10px]"></i> Excludes Sunday Rest
+        </p>
+      </div>
+
+      <!-- KPI 3: Active Working Streak -->
+      <div class="glass-card rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider">Current Streak</span>
+          <div class="p-2 bg-amber-500/10 rounded-lg text-amber-600 dark:text-amber-400">
+            <i class="fa-solid fa-fire text-xs"></i>
+          </div>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span id="kpiStreak" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">0 Days</span>
+        </div>
+        <p class="text-xs text-amber-600 dark:text-amber-400 mt-2 font-medium flex items-center gap-1">
+          <i class="fa-solid fa-umbrella-beach text-[10px]"></i> Sunday rest preserved
+        </p>
+      </div>
+
+      <!-- KPI 4: Top Task -->
+      <div class="glass-card rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider">Top Habit</span>
+          <div class="p-2 bg-purple-500/10 rounded-lg text-purple-600 dark:text-purple-400">
+            <i class="fa-solid fa-award text-xs"></i>
+          </div>
+        </div>
+        <div class="truncate">
+          <span id="kpiTopTask" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white block truncate">None</span>
+          <span id="kpiTopTaskRate" class="text-xs font-medium text-emerald-600 dark:text-emerald-400">0% finish rate</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 1: Tracker Grid Section -->
+    <div id="gridSection" class="space-y-4">
+      
+      <!-- Sunday Rest Info Banner -->
+      <div class="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/20 rounded-xl p-3 flex items-center justify-between text-xs sm:text-sm text-amber-800 dark:text-amber-300">
+        <div class="flex items-center gap-2.5">
+          <div class="p-1.5 bg-amber-500 text-white rounded-lg">
+            <i class="fa-solid fa-umbrella-beach"></i>
+          </div>
+          <div>
+            <span class="font-bold">Sunday Rest Protocol Active:</span>
+            <span class="opacity-90"> All Sunday columns are automatically designated rest days, locked, and omitted from your productivity stats.</span>
+          </div>
+        </div>
+        <div class="hidden sm:block text-right text-xs font-medium opacity-75">
+          Rest & Recharge 🌴
+        </div>
+      </div>
+
+      <!-- Scrollable Checkbox Table Container -->
+      <div class="glass-card border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+        <div class="overflow-x-auto relative max-h-[650px]" id="tableScrollContainer">
+          <table class="w-full text-left border-collapse" id="trackerTable">
+            <!-- Table Header -->
+            <thead class="bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 text-xs font-bold uppercase border-b border-slate-200 dark:border-slate-800">
+              <tr id="headerRow">
+                <!-- Dynamic headers generated in JS -->
+              </tr>
+            </thead>
+            <!-- Table Body -->
+            <tbody id="taskTableBody" class="divide-y divide-slate-200 dark:divide-slate-800/60 text-sm">
+              <!-- Task Rows generated dynamically -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Table Footer / Empty State -->
+        <div id="emptyState" class="hidden p-12 text-center">
+          <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-2xl">
+            <i class="fa-solid fa-clipboard-list"></i>
+          </div>
+          <h3 class="text-base font-bold text-slate-800 dark:text-slate-200">No Tasks Configured</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">Get started by adding daily tasks or habits to track throughout the month.</p>
+          <button id="emptyAddTaskBtn" class="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow transition">
+            <i class="fa-solid fa-plus mr-1"></i> Add Your First Task
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 2: Dashboard & Analytics Section -->
+    <div id="dashboardSection" class="hidden space-y-6">
+      
+      <!-- Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Chart 1: Daily Consistency Across the Month -->
+        <div class="lg:col-span-2 glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <i class="fa-solid fa-chart-column text-blue-500"></i>
+                Daily Working Consistency
+              </h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Percentage of tasks completed on each working day</p>
+            </div>
+            <span class="text-xs px-2.5 py-1 bg-amber-500/10 text-amber-600 dark:text-amber-400 rounded-full font-semibold">
+              Sundays = Rest
+            </span>
+          </div>
+          <div class="h-64 sm:h-72 w-full relative">
+            <canvas id="dailyConsistencyChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 2: Task-wise Completion Progress -->
+        <div class="glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="mb-4">
+            <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <i class="fa-solid fa-bars-progress text-indigo-500"></i>
+              Habit Completion Rates
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Monthly breakdown per active task</p>
+          </div>
+          <div id="taskProgressList" class="space-y-4 max-h-72 overflow-y-auto pr-1">
+            <!-- Progress items generated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Additional Insights / Weekly Breakdown Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Working Days Stats -->
+        <div class="glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Month Calendar Info</h4>
+          <div class="space-y-2.5 text-sm">
+            <div class="flex justify-between items-center py-1 border-b border-slate-100 dark:border-slate-800">
+              <span class="text-slate-600 dark:text-slate-400">Total Days in Month</span>
+              <span id="statTotalDays" class="font-bold text-slate-900 dark:text-white">30</span>
+            </div>
+            <div class="flex justify-between items-center py-1 border-b border-slate-100 dark:border-slate-800">
+              <span class="text-slate-600 dark:text-slate-400">Working Days (Mon-Sat)</span>
+              <span id="statWorkDays" class="font-bold text-blue-600 dark:text-blue-400">26</span>
+            </div>
+            <div class="flex justify-between items-center py-1">
+              <span class="text-slate-600 dark:text-slate-400">Sunday Rest Days</span>
+              <span id="statSundayDays" class="font-bold text-amber-600 dark:text-amber-400">4 Days 🌴</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Working Habit Insights -->
+        <div class="glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm md:col-span-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Productivity Notes & Tips</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3 bg-blue-50 dark:bg-slate-800/50 rounded-xl border border-blue-100 dark:border-slate-700/50">
+              <div class="flex items-center gap-2 font-semibold text-xs text-blue-700 dark:text-blue-300 mb-1">
+                <i class="fa-solid fa-bolt"></i> Streak Preservation
+              </div>
+              <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                Completing your habits on Saturday and continuing on Monday preserves your active streak seamlessly.
+              </p>
+            </div>
+            <div class="p-3 bg-amber-50 dark:bg-slate-800/50 rounded-xl border border-amber-100 dark:border-slate-700/50">
+              <div class="flex items-center gap-2 font-semibold text-xs text-amber-700 dark:text-amber-300 mb-1">
+                <i class="fa-solid fa-heart-pulse"></i> Zero Rest Guilt
+              </div>
+              <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                Sunday columns are locked rest days. Avoid burnout by completely unplugging and resting on Sundays!
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div> <!-- End Main Container -->
+
+  <!-- MODAL 1: Add / Edit Task Modal -->
+  <div id="taskModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl transition-all scale-95 opacity-0 modal-anim">
+      <div class="flex justify-between items-center mb-5">
+        <h3 id="modalTitle" class="text-lg font-bold text-slate-900 dark:text-white">Add New Task / Habit</h3>
+        <button id="closeModalBtn" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form id="taskForm" class="space-y-4">
+        <input type="hidden" id="editTaskId" value="">
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1.5">Task / Habit Name *</label>
+          <input type="text" id="taskTitleInput" placeholder="e.g., Read 30 Minutes, Workout, Code" required
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1.5">Category</label>
+            <select id="taskCategoryInput" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="Health">Health</option>
+              <option value="Work">Work</option>
+              <option value="Learning">Learning</option>
+              <option value="Fitness">Fitness</option>
+              <option value="Mindset">Mindset</option>
+              <option value="General" selected>General</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1.5">Accent Color</label>
+            <div class="flex items-center space-x-2">
+              <input type="color" id="taskColorInput" value="#3b82f6" class="w-10 h-10 rounded-xl cursor-pointer bg-transparent border-0">
+              <span id="colorHexLabel" class="text-xs font-mono text-slate-500 dark:text-slate-400">#3b82f6</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3 flex justify-end space-x-2">
+          <button type="button" id="cancelTaskBtn" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-500/20 transition">
+            Save Task
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Delete Confirmation Modal -->
+  <div id="deleteModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center">
+      <div class="w-12 h-12 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-3 text-xl">
+        <i class="fa-solid fa-trash-can"></i>
+      </div>
+      <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1">Delete Task?</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">Are you sure you want to delete <span id="deleteTaskName" class="font-bold text-slate-700 dark:text-slate-200"></span>? Tracked data for this task will be removed.</p>
+      
+      <div class="flex justify-center space-x-3">
+        <button id="cancelDeleteBtn" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700">
+          Cancel
+        </button>
+        <button id="confirmDeleteBtn" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold shadow">
+          Delete Task
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+
+  <!-- JavaScript Implementation -->
+  <script>
+    // --- APP CONSTANTS & INITIAL STATE ---
+    const STORAGE_KEY_TASKS = 'workzone_tasks_v2';
+    const STORAGE_KEY_RECORDS = 'workzone_records_v2';
+    const STORAGE_KEY_THEME = 'workzone_theme_v2';
+
+    // Default sample tasks if localStorage is empty
+    const DEFAULT_TASKS = [
+      { id: 't_1', title: 'Morning Stretch & Exercise', category: 'Health', color: '#10b981' },
+      { id: 't_2', title: 'Deep Focus Work (2 Hours)', category: 'Work', color: '#3b82f6' },
+      { id: 't_3', title: 'Read 20 Pages', category: 'Learning', color: '#8b5cf6' },
+      { id: 't_4', title: 'Daily Gratitude & Journal', category: 'Mindset', color: '#ec4899' }
+    ];
+
+    let tasks = [];
+    let records = {}; // Structure: { "YYYY-MM": { taskId: { dayNumber: true/false } } }
+    let currentYearMonth = ""; // e.g., "2026-11"
+    let pendingDeleteTaskId = null;
+    let consistencyChartInstance = null;
+
+    // --- INITIALIZATION ---
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      loadDataFromStorage();
+      setupCurrentMonth();
+      setupEventListeners();
+      renderAll();
+    });
+
+    // --- THEME MANAGEMENT ---
+    function initTheme() {
+      const savedTheme = localStorage.getItem(STORAGE_KEY_THEME);
+      const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (savedTheme === 'dark' || (!savedTheme && systemPrefersDark)) {
+        document.documentElement.classList.add('dark');
+        updateThemeIcon(true);
+      } else {
+        document.documentElement.classList.remove('dark');
+        updateThemeIcon(false);
+      }
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(STORAGE_KEY_THEME, isDark ? 'dark' : 'light');
+      updateThemeIcon(isDark);
+      if (consistencyChartInstance) {
+        renderDashboardCharts(); // Re-render charts for appropriate dark/light text color
+      }
+    }
+
+    function updateThemeIcon(isDark) {
+      const icon = document.getElementById('themeIcon');
+      if (isDark) {
+        icon.className = 'fa-solid fa-sun text-amber-400';
+      } else {
+        icon.className = 'fa-solid fa-moon text-slate-600';
+      }
+    }
+
+    // --- DATA LOADING & STORAGE ---
+    function loadDataFromStorage() {
+      try {
+        const storedTasks = localStorage.getItem(STORAGE_KEY_TASKS);
+        tasks = storedTasks ? JSON.parse(storedTasks) : [...DEFAULT_TASKS];
+
+        const storedRecords = localStorage.getItem(STORAGE_KEY_RECORDS);
+        records = storedRecords ? JSON.parse(storedRecords) : {};
+      } catch (e) {
+        console.error('Error loading data from localStorage', e);
+        tasks = [...DEFAULT_TASKS];
+        records = {};
+      }
+    }
+
+    function saveDataToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY_TASKS, JSON.stringify(tasks));
+        localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records));
+      } catch (e) {
+        showToast('Error saving data!', 'error');
+      }
+    }
+
+    // Set Month Picker to current month (e.g. 2026-11) or default
+    function setupCurrentMonth() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      currentYearMonth = `${year}-${month}`;
+      document.getElementById('monthPicker').value = currentYearMonth;
+    }
+
+    // --- MONTHLY HELPER COMPUTATIONS ---
+    function getMonthDetails(yearMonthStr) {
+      const [year, month] = yearMonthStr.split('-').map(Number);
+      const daysInMonth = new Date(year, month, 0).getDate();
+      
+      const days = [];
+      let workingDaysCount = 0;
+      let sundayCount = 0;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateObj = new Date(year, month - 1, d);
+        const dayOfWeek = dateObj.getDay(); // 0 = Sunday, 1 = Monday ... 6 = Saturday
+        const isSunday = (dayOfWeek === 0);
+        
+        if (isSunday) {
+          sundayCount++;
+        } else {
+          workingDaysCount++;
+        }
+
+        const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
+        days.push({
+          dayNum: d,
+          dayOfWeek,
+          dayName,
+          isSunday
+        });
+      }
+
+      return { year, month, daysInMonth, days, workingDaysCount, sundayCount };
+    }
+
+    // --- UI RENDER MAIN ---
+    function renderAll() {
+      const monthDetails = getMonthDetails(currentYearMonth);
+      
+      // Ensure records object structure exists for current month
+      if (!records[currentYearMonth]) {
+        records[currentYearMonth] = {};
+      }
+
+      renderGridTable(monthDetails);
+      calculateAndRenderKPIs(monthDetails);
+      renderDashboardCharts(monthDetails);
+    }
+
+    // --- RENDER GRID TABLE ---
+    function renderGridTable(monthDetails) {
+      const headerRow = document.getElementById('headerRow');
+      const body = document.getElementById('taskTableBody');
+      const emptyState = document.getElementById('emptyState');
+      const tableScrollContainer = document.getElementById('tableScrollContainer');
+
+      if (tasks.length === 0) {
+        tableScrollContainer.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        return;
+      } else {
+        tableScrollContainer.classList.remove('hidden');
+        emptyState.classList.add('hidden');
+      }
+
+      // Build Header
+      let headerHTML = `
+        <th class="sticky-corner left-0 top-0 bg-slate-100 dark:bg-slate-900 p-3 min-w-[200px] border-r border-slate-200 dark:border-slate-800 shadow-sm text-left">
+          <div class="flex items-center justify-between">
+            <span>Habit / Task</span>
+            <span class="text-[10px] font-normal text-slate-400 capitalize">(${tasks.length} total)</span>
+          </div>
+        </th>
+      `;
+
+      monthDetails.days.forEach(d => {
+        const isToday = isDateToday(monthDetails.year, monthDetails.month, d.dayNum);
+        const colBg = d.isSunday 
+          ? 'bg-amber-500/10 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 font-bold' 
+          : isToday 
+            ? 'bg-blue-600 text-white font-bold' 
+            : 'bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300';
+
+        headerHTML += `
+          <th class="p-2 text-center border-r border-slate-200 dark:border-slate-800 min-w-[42px] max-w-[44px] ${colBg}">
+            <div class="text-[10px] uppercase font-semibold opacity-80">${d.dayName}</div>
+            <div class="text-sm font-bold">${d.dayNum}</div>
+          </th>
+        `;
+      });
+
+      // Task Progress % Column Header
+      headerHTML += `
+        <th class="sticky right-0 top-0 bg-slate-100 dark:bg-slate-900 p-3 text-center min-w-[85px] border-l border-slate-200 dark:border-slate-800 shadow-sm">
+          Progress
+        </th>
+      `;
+      headerRow.innerHTML = headerHTML;
+
+      // Build Body Rows
+      let bodyHTML = '';
+      const monthData = records[currentYearMonth] || {};
+
+      tasks.forEach((task, index) => {
+        const taskColor = task.color || '#3b82f6';
+        const taskRecords = monthData[task.id] || {};
+        const zebraBg = index % 2 === 0 ? 'bg-white dark:bg-slate-950' : 'bg-slate-50/50 dark:bg-slate-900/40';
+
+        // Calculate progress for working days only
+        let checkedWorkdays = 0;
+        monthDetails.days.forEach(d => {
+          if (!d.isSunday && taskRecords[d.dayNum]) {
+            checkedWorkdays++;
+          }
+        });
+        const taskWorkingPct = monthDetails.workingDaysCount > 0 
+          ? Math.round((checkedWorkdays / monthDetails.workingDaysCount) * 100) 
+          : 0;
+
+        bodyHTML += `<tr class="${zebraBg} hover:bg-slate-100/70 dark:hover:bg-slate-800/40 transition-colors">`;
+
+        // Sticky Task Info Column
+        bodyHTML += `
+          <td class="sticky-col-left ${zebraBg} p-3 border-r border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between group">
+              <div class="flex items-center space-x-2.5 overflow-hidden pr-2">
+                <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background-color: ${taskColor}"></span>
+                <div class="truncate">
+                  <div class="font-semibold text-slate-800 dark:text-slate-100 text-xs sm:text-sm truncate" title="${escapeHtml(task.title)}">
+                    ${escapeHtml(task.title)}
+                  </div>
+                  <span class="inline-block text-[10px] px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-medium">
+                    ${escapeHtml(task.category || 'General')}
+                  </span>
+                </div>
+              </div>
+              <div class="flex items-center space-x-1 opacity-80 group-hover:opacity-100 transition">
+                <button onclick="openEditTaskModal('${task.id}')" title="Edit Task" class="p-1 text-slate-400 hover:text-blue-500 rounded">
+                  <i class="fa-solid fa-pen text-xs"></i>
+                </button>
+                <button onclick="promptDeleteTask('${task.id}')" title="Delete Task" class="p-1 text-slate-400 hover:text-rose-500 rounded">
+                  <i class="fa-solid fa-trash-can text-xs"></i>
+                </button>
+              </div>
+            </div>
+          </td>
+        `;
+
+        // Checkbox Cells for days 1..N
+        monthDetails.days.forEach(d => {
+          if (d.isSunday) {
+            // Sunday Rest Cell
+            bodyHTML += `
+              <td class="bg-sunday-rest text-center p-1 border-r border-slate-200 dark:border-slate-800/80">
+                <span class="text-[10px] font-bold text-amber-600 dark:text-amber-400 opacity-80 uppercase select-none" title="Sunday Rest Day (Omitted from totals)">
+                  🌴
+                </span>
+              </td>
+            `;
+          } else {
+            // Monday - Saturday Workday Checkbox Cell
+            const isChecked = !!taskRecords[d.dayNum];
+            bodyHTML += `
+              <td class="text-center p-1 border-r border-slate-200 dark:border-slate-800">
+                <input type="checkbox" 
+                  class="task-checkbox" 
+                  style="--task-color: ${taskColor}"
+                  data-task-id="${task.id}" 
+                  data-day="${d.dayNum}"
+                  ${isChecked ? 'checked' : ''}
+                  onchange="handleCheckboxToggle('${task.id}', ${d.dayNum}, this.checked)"
+                >
+              </td>
+            `;
+          }
+        });
+
+        // Task Completion % Column
+        bodyHTML += `
+          <td class="sticky right-0 ${zebraBg} p-2 text-center border-l border-slate-200 dark:border-slate-800 shadow-sm font-semibold text-xs">
+            <span class="${taskWorkingPct >= 80 ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-slate-700 dark:text-slate-300'}">
+              ${taskWorkingPct}%
+            </span>
+          </td>
+        `;
+
+        bodyHTML += `</tr>`;
+      });
+
+      body.innerHTML = bodyHTML;
+    }
+
+    // --- CHECKBOX INTERACTION ---
+    function handleCheckboxToggle(taskId, dayNum, isChecked) {
+      if (!records[currentYearMonth]) {
+        records[currentYearMonth] = {};
+      }
+      if (!records[currentYearMonth][taskId]) {
+        records[currentYearMonth][taskId] = {};
+      }
+
+      records[currentYearMonth][taskId][dayNum] = isChecked;
+      saveDataToStorage();
+
+      // Recalculate Dashboard and KPIs dynamically
+      const monthDetails = getMonthDetails(currentYearMonth);
+      calculateAndRenderKPIs(monthDetails);
+      renderDashboardCharts(monthDetails);
+
+      if (isChecked) {
+        showToast('Habit completed! Keep going! 🚀', 'success');
+      }
+    }
+
+    // --- KPI & STREAK COMPUTATIONS ---
+    function calculateAndRenderKPIs(monthDetails) {
+      const monthData = records[currentYearMonth] || {};
+      const numTasks = tasks.length;
+
+      if (numTasks === 0 || monthDetails.workingDaysCount === 0) {
+        document.getElementById('kpiCompletionRate').innerText = '0%';
+        document.getElementById('kpiCompletionBar').style.width = '0%';
+        document.getElementById('kpiSlotsDone').innerText = '0 / 0';
+        document.getElementById('kpiStreak').innerText = '0 Days';
+        document.getElementById('kpiTopTask').innerText = 'None';
+        document.getElementById('kpiTopTaskRate').innerText = '0% finish rate';
+        return;
+      }
+
+      // Total working slots (Tasks * Workdays)
+      const totalWorkdaySlots = numTasks * monthDetails.workingDaysCount;
+      let completedSlots = 0;
+
+      // Track individual task completion counts
+      const taskStats = {};
+      tasks.forEach(t => taskStats[t.id] = { title: t.title, completed: 0 });
+
+      monthDetails.days.forEach(d => {
+        if (!d.isSunday) {
+          tasks.forEach(t => {
+            if (monthData[t.id] && monthData[t.id][d.dayNum]) {
+              completedSlots++;
+              taskStats[t.id].completed++;
+            }
+          });
+        }
+      });
+
+      const overallPct = Math.round((completedSlots / totalWorkdaySlots) * 100);
+
+      // Render Overall KPI Cards
+      document.getElementById('kpiCompletionRate').innerText = `${overallPct}%`;
+      document.getElementById('kpiCompletionBar').style.width = `${overallPct}%`;
+      document.getElementById('kpiSlotsDone').innerText = `${completedSlots} / ${totalWorkdaySlots}`;
+
+      // Calculate Best Task
+      let bestTaskName = 'None';
+      let maxTaskPct = -1;
+      tasks.forEach(t => {
+        const pct = Math.round((taskStats[t.id].completed / monthDetails.workingDaysCount) * 100);
+        if (pct > maxTaskPct) {
+          maxTaskPct = pct;
+          bestTaskName = t.title;
+        }
+      });
+      document.getElementById('kpiTopTask').innerText = bestTaskName;
+      document.getElementById('kpiTopTaskRate').innerText = `${maxTaskPct}% finish rate`;
+
+      // Calculate Sunday-Resilient Streak
+      const streak = calculateActiveStreak(monthDetails, monthData);
+      document.getElementById('kpiStreak').innerText = `${streak} ${streak === 1 ? 'Day' : 'Days'}`;
+
+      // Calendar Stats Breakdown Cards
+      document.getElementById('statTotalDays').innerText = monthDetails.daysInMonth;
+      document.getElementById('statWorkDays').innerText = monthDetails.workingDaysCount;
+      document.getElementById('statSundayDays').innerText = `${monthDetails.sundayCount} Days 🌴`;
+    }
+
+    // Sunday-resilient streak calculation
+    function calculateActiveStreak(monthDetails, monthData) {
+      if (tasks.length === 0) return 0;
+      
+      const today = new Date();
+      const isCurrentMonthView = (today.getFullYear() === monthDetails.year && (today.getMonth() + 1) === monthDetails.month);
+      
+      // Determine starting day for streak calculation (today or end of month)
+      let currentDay = isCurrentMonthView ? today.getDate() : monthDetails.daysInMonth;
+
+      let streakDays = 0;
+
+      // Backward check from current day
+      for (let d = currentDay; d >= 1; d--) {
+        const dayInfo = monthDetails.days.find(item => item.dayNum === d);
+        if (!dayInfo) continue;
+
+        // Skip Sundays seamlessly (Rest day does NOT break streak!)
+        if (dayInfo.isSunday) {
+          continue;
+        }
+
+        // Check if ALL or MAJORITY of tasks were completed on this workday
+        // We consider a workday "successful" if at least 50% or 1+ task was checked (or all tasks checked)
+        let checkedCount = 0;
+        tasks.forEach(t => {
+          if (monthData[t.id] && monthData[t.id][d]) {
+            checkedCount++;
+          }
+        });
+
+        // Require at least 50% of tasks checked on a working day to maintain active streak
+        const threshold = Math.max(1, Math.ceil(tasks.length * 0.5));
+        if (checkedCount >= threshold) {
+          streakDays++;
+        } else {
+          // Break streak on working day failure (unless it's today and not over yet)
+          if (d === today.getDate() && isCurrentMonthView && checkedCount === 0) {
+            // Give grace for today if checkedCount is zero so far
+            continue;
+          }
+          break;
+        }
+      }
+
+      return streakDays;
+    }
+
+    // --- DASHBOARD CHARTS (CHART.JS & TASK BREAKDOWN) ---
+    function renderDashboardCharts(monthDetails) {
+      if (!monthDetails) {
+        monthDetails = getMonthDetails(currentYearMonth);
+      }
+
+      const monthData = records[currentYearMonth] || {};
+      const numTasks = tasks.length;
+
+      // 1. Task Breakdown Progress List HTML
+      const progressList = document.getElementById('taskProgressList');
+      if (tasks.length === 0) {
+        progressList.innerHTML = `<p class="text-xs text-slate-400 italic">No habits added yet.</p>`;
+      } else {
+        let html = '';
+        tasks.forEach(t => {
+          let doneCount = 0;
+          monthDetails.days.forEach(d => {
+            if (!d.isSunday && monthData[t.id] && monthData[t.id][d.dayNum]) {
+              doneCount++;
+            }
+          });
+
+          const pct = monthDetails.workingDaysCount > 0 ? Math.round((doneCount / monthDetails.workingDaysCount) * 100) : 0;
+          const taskColor = t.color || '#3b82f6';
+
+          html += `
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <span class="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 truncate">
+                  <span class="w-2 h-2 rounded-full flex-shrink-0" style="background-color:${taskColor}"></span>
+                  <span class="truncate">${escapeHtml(t.title)}</span>
+                </span>
+                <span class="font-bold text-slate-700 dark:text-slate-300 ml-2">${doneCount}/${monthDetails.workingDaysCount} (${pct}%)</span>
+              </div>
+              <div class="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-500" style="width: ${pct}%; background-color: ${taskColor}"></div>
+              </div>
+            </div>
+          `;
+        });
+        progressList.innerHTML = html;
+      }
+
+      // 2. Daily Consistency Bar/Line Chart
+      const ctx = document.getElementById('dailyConsistencyChart').getContext('2d');
+      
+      // Compute completion % for each day (1..31)
+      const labels = [];
+      const dataPoints = [];
+      const backgroundColors = [];
+
+      const isDarkMode = document.documentElement.classList.contains('dark');
+      const textColor = isDarkMode ? '#94a3b8' : '#64748b';
+      const gridColor = isDarkMode ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)';
+
+      monthDetails.days.forEach(d => {
+        labels.push(`${d.dayNum} (${d.dayName})`);
+
+        if (d.isSunday) {
+          dataPoints.push(0); // Rest day
+          backgroundColors.push('rgba(245, 158, 11, 0.25)'); // Amber tint for rest
+        } else {
+          let dayDoneCount = 0;
+          tasks.forEach(t => {
+            if (monthData[t.id] && monthData[t.id][d.dayNum]) {
+              dayDoneCount++;
+            }
+          });
+          const dayPct = numTasks > 0 ? Math.round((dayDoneCount / numTasks) * 100) : 0;
+          dataPoints.push(dayPct);
+          backgroundColors.push(dayPct >= 80 ? 'rgba(16, 185, 129, 0.8)' : 'rgba(59, 130, 246, 0.8)');
+        }
+      });
+
+      if (consistencyChartInstance) {
+        consistencyChartInstance.destroy();
+      }
+
+      consistencyChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Working Completion %',
+            data: dataPoints,
+            backgroundColor: backgroundColors,
+            borderRadius: 4,
+            borderSkipped: false
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  const dayIdx = context.dataIndex;
+                  const dayObj = monthDetails.days[dayIdx];
+                  if (dayObj.isSunday) {
+                    return ' Sunday Rest Day 🌴 (Omitted)';
+                  }
+                  return ` Completion: ${context.parsed.y}%`;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              min: 0,
+              max: 100,
+              ticks: {
+                color: textColor,
+                callback: value => value + '%'
+              },
+              grid: { color: gridColor }
+            },
+            x: {
+              ticks: {
+                color: textColor,
+                font: { size: 9 },
+                maxRotation: 90,
+                minRotation: 45
+              },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    // --- EVENT LISTENERS & MODAL HANDLERS ---
+    function setupEventListeners() {
+      // Month selector changes
+      const monthPicker = document.getElementById('monthPicker');
+      monthPicker.addEventListener('change', (e) => {
+        currentYearMonth = e.target.value;
+        renderAll();
+      });
+
+      document.getElementById('prevMonthBtn').addEventListener('click', () => {
+        changeMonth(-1);
+      });
+
+      document.getElementById('nextMonthBtn').addEventListener('click', () => {
+        changeMonth(1);
+      });
+
+      document.getElementById('todayBtn').addEventListener('click', () => {
+        setupCurrentMonth();
+        renderAll();
+      });
+
+      // Theme toggle
+      document.getElementById('themeToggleBtn').addEventListener('click', toggleTheme);
+
+      // Tabs switching
+      const tabGridBtn = document.getElementById('tabGridBtn');
+      const tabDashboardBtn = document.getElementById('tabDashboardBtn');
+      const gridSection = document.getElementById('gridSection');
+      const dashboardSection = document.getElementById('dashboardSection');
+
+      tabGridBtn.addEventListener('click', () => {
+        gridSection.classList.remove('hidden');
+        dashboardSection.classList.add('hidden');
+        tabGridBtn.className = 'flex-1 py-2 px-4 rounded-lg font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2 bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm';
+        tabDashboardBtn.className = 'flex-1 py-2 px-4 rounded-lg font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+      });
+
+      tabDashboardBtn.addEventListener('click', () => {
+        dashboardSection.classList.remove('hidden');
+        gridSection.classList.add('hidden');
+        tabDashboardBtn.className = 'flex-1 py-2 px-4 rounded-lg font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2 bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm';
+        tabGridBtn.className = 'flex-1 py-2 px-4 rounded-lg font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+        renderDashboardCharts();
+      });
+
+      // Task Modal triggers
+      document.getElementById('openAddTaskBtn').addEventListener('click', () => openTaskModal());
+      document.getElementById('emptyAddTaskBtn').addEventListener('click', () => openTaskModal());
+      document.getElementById('closeModalBtn').addEventListener('click', closeTaskModal);
+      document.getElementById('cancelTaskBtn').addEventListener('click', closeTaskModal);
+      
+      // Color picker hex label sync
+      const colorInput = document.getElementById('taskColorInput');
+      colorInput.addEventListener('input', (e) => {
+        document.getElementById('colorHexLabel').innerText = e.target.value;
+      });
+
+      // Save Task Form Submission
+      document.getElementById('taskForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        saveTaskFromForm();
+      });
+
+      // Delete Modal Cancel
+      document.getElementById('cancelDeleteBtn').addEventListener('click', () => {
+        document.getElementById('deleteModal').classList.add('hidden');
+        pendingDeleteTaskId = null;
+      });
+
+      document.getElementById('confirmDeleteBtn').addEventListener('click', confirmDeleteTask);
+
+      // Actions Dropdown Toggle
+      const actionsBtn = document.getElementById('actionsMenuBtn');
+      const actionsDropdown = document.getElementById('actionsDropdown');
+      actionsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        actionsDropdown.classList.toggle('hidden');
+      });
+
+      document.addEventListener('click', () => {
+        actionsDropdown.classList.add('hidden');
+      });
+
+      // Export / Import / Reset Actions
+      document.getElementById('exportCsvBtn').addEventListener('click', exportToCSV);
+      document.getElementById('exportJsonBtn').addEventListener('click', exportToJSON);
+      document.getElementById('importJsonInput').addEventListener('change', importFromJSON);
+      document.getElementById('resetMonthBtn').addEventListener('click', resetCurrentMonthData);
+    }
+
+    function changeMonth(delta) {
+      const [year, month] = currentYearMonth.split('-').map(Number);
+      const newDate = new Date(year, month - 1 + delta, 1);
+      const newYear = newDate.getFullYear();
+      const newMonth = String(newDate.getMonth() + 1).padStart(2, '0');
+      currentYearMonth = `${newYear}-${newMonth}`;
+      document.getElementById('monthPicker').value = currentYearMonth;
+      renderAll();
+    }
+
+    // --- TASK ADD / EDIT / DELETE MODAL LOGIC ---
+    function openTaskModal(taskId = null) {
+      const modal = document.getElementById('taskModal');
+      const modalTitle = document.getElementById('modalTitle');
+      const editTaskId = document.getElementById('editTaskId');
+      const titleInput = document.getElementById('taskTitleInput');
+      const categoryInput = document.getElementById('taskCategoryInput');
+      const colorInput = document.getElementById('taskColorInput');
+      const colorLabel = document.getElementById('colorHexLabel');
+
+      if (taskId) {
+        const t = tasks.find(item => item.id === taskId);
+        if (!t) return;
+        modalTitle.innerText = 'Edit Task / Habit';
+        editTaskId.value = t.id;
+        titleInput.value = t.title;
+        categoryInput.value = t.category || 'General';
+        colorInput.value = t.color || '#3b82f6';
+        colorLabel.innerText = t.color || '#3b82f6';
+      } else {
+        modalTitle.innerText = 'Add New Task / Habit';
+        editTaskId.value = '';
+        titleInput.value = '';
+        categoryInput.value = 'General';
+        colorInput.value = getRandomPresetColor();
+        colorLabel.innerText = colorInput.value;
+      }
+
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        modal.firstElementChild.classList.remove('scale-95', 'opacity-0');
+        modal.firstElementChild.classList.add('scale-100', 'opacity-100');
+        titleInput.focus();
+      }, 10);
+    }
+
+    function closeTaskModal() {
+      const modal = document.getElementById('taskModal');
+      modal.firstElementChild.classList.remove('scale-100', 'opacity-100');
+      modal.firstElementChild.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+      }, 150);
+    }
+
+    function saveTaskFromForm() {
+      const editId = document.getElementById('editTaskId').value;
+      const title = document.getElementById('taskTitleInput').value.trim();
+      const category = document.getElementById('taskCategoryInput').value;
+      const color = document.getElementById('taskColorInput').value;
+
+      if (!title) return;
+
+      if (editId) {
+        // Edit existing
+        const index = tasks.findIndex(t => t.id === editId);
+        if (index !== -1) {
+          tasks[index].title = title;
+          tasks[index].category = category;
+          tasks[index].color = color;
+          showToast('Task updated successfully', 'info');
+        }
+      } else {
+        // Create new task
+        const newTask = {
+          id: 't_' + Date.now(),
+          title,
+          category,
+          color
+        };
+        tasks.push(newTask);
+        showToast('New habit added to tracker!', 'success');
+      }
+
+      saveDataToStorage();
+      closeTaskModal();
+      renderAll();
+    }
+
+    window.openEditTaskModal = function(taskId) {
+      openTaskModal(taskId);
+    };
+
+    window.promptDeleteTask = function(taskId) {
+      const t = tasks.find(item => item.id === taskId);
+      if (!t) return;
+      pendingDeleteTaskId = taskId;
+      document.getElementById('deleteTaskName').innerText = `"${t.title}"`;
+      document.getElementById('deleteModal').classList.remove('hidden');
+    };
+
+    function confirmDeleteTask() {
+      if (!pendingDeleteTaskId) return;
+      tasks = tasks.filter(t => t.id !== pendingDeleteTaskId);
+      
+      // Clean records for this task
+      Object.keys(records).forEach(m => {
+        if (records[m][pendingDeleteTaskId]) {
+          delete records[m][pendingDeleteTaskId];
+        }
+      });
+
+      saveDataToStorage();
+      document.getElementById('deleteModal').classList.add('hidden');
+      pendingDeleteTaskId = null;
+      renderAll();
+      showToast('Task deleted', 'info');
+    }
+
+    // --- DATA EXPORT & IMPORT ACTIONS ---
+    function exportToCSV() {
+      if (tasks.length === 0) {
+        showToast('No task data to export', 'error');
+        return;
+      }
+
+      const monthDetails = getMonthDetails(currentYearMonth);
+      const monthData = records[currentYearMonth] || {};
+
+      let csvContent = 'Task Name,Category,' + monthDetails.days.map(d => `${d.dayNum} (${d.dayName})`).join(',') + ',Working Completion %\n';
+
+      tasks.forEach(t => {
+        const taskRecords = monthData[t.id] || {};
+        let doneWorkdays = 0;
+
+        const dayStatusArray = monthDetails.days.map(d => {
+          if (d.isSunday) return 'REST';
+          const isDone = !!taskRecords[d.dayNum];
+          if (isDone) doneWorkdays++;
+          return isDone ? 'DONE' : 'PENDING';
+        });
+
+        const pct = monthDetails.workingDaysCount > 0 ? Math.round((doneWorkdays / monthDetails.workingDaysCount) * 100) : 0;
+        
+        const row = [
+          `"${t.title.replace(/"/g, '""')}"`,
+          `"${(t.category || 'General').replace(/"/g, '""')}"`,
+          ...dayStatusArray,
+          `"${pct}%"`
+        ];
+
+        csvContent += row.join(',') + '\n';
+      });
+
+      downloadFile(csvContent, `WorkZone_Tracker_${currentYearMonth}.csv`, 'text/csv;charset=utf-8;');
+      showToast('Exported month to CSV!', 'success');
+    }
+
+    function exportToJSON() {
+      const backupData = {
+        version: '2.0',
+        exportedAt: new Date().toISOString(),
+        tasks: tasks,
+        records: records
+      };
+
+      const jsonStr = JSON.stringify(backupData, null, 2);
+      downloadFile(jsonStr, `WorkZone_Backup_${currentYearMonth}.json`, 'application/json');
+      showToast('Full JSON backup downloaded!', 'success');
+    }
+
+    function importFromJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        try {
+          const imported = JSON.parse(event.target.result);
+          if (imported && Array.isArray(imported.tasks) && imported.records) {
+            tasks = imported.tasks;
+            records = imported.records;
+            saveDataToStorage();
+            renderAll();
+            showToast('Backup restored successfully!', 'success');
+          } else {
+            showToast('Invalid backup file format!', 'error');
+          }
+        } catch (err) {
+          showToast('Failed to parse JSON file', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = ''; // Reset input
+    }
+
+    function resetCurrentMonthData() {
+      if (confirm(`Are you sure you want to reset all checked progress for ${currentYearMonth}? Tasks will be kept.`)) {
+        records[currentYearMonth] = {};
+        saveDataToStorage();
+        renderAll();
+        showToast(`Reset records for ${currentYearMonth}`, 'info');
+      }
+    }
+
+    function downloadFile(content, fileName, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // --- HELPER UTILITIES ---
+    function getRandomPresetColor() {
+      const colors = ['#3b82f6', '#10b981', '#8b5cf6', '#ec4899', '#f59e0b', '#06b6d4', '#6366f1'];
+      return colors[Math.floor(Math.random() * colors.length)];
+    }
+
+    function isDateToday(year, month, day) {
+      const today = new Date();
+      return today.getFullYear() === year && (today.getMonth() + 1) === month && today.getDate() === day;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      
+      let iconClass = 'fa-circle-info text-blue-500';
+      if (type === 'success') iconClass = 'fa-circle-check text-emerald-500';
+      if (type === 'error') iconClass = 'fa-circle-xmark text-rose-500';
+
+      toast.className = 'flex items-center gap-3 bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 px-4 py-3 rounded-xl shadow-2xl text-xs font-medium pointer-events-auto transition-all transform translate-y-4 opacity-0 border border-slate-700/50 dark:border-slate-300/50';
+      toast.innerHTML = `
+        <i class="fa-solid ${iconClass} text-sm"></i>
+        <span>${escapeHtml(message)}</span>
+      `;
+
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.remove('translate-y-4', 'opacity-0');
+      }, 10);
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 200);
+      }, 2500);
+    }
+  </script>
+</body>
+</html>
